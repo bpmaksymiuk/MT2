@@ -112,6 +112,12 @@ Note: a Thesis Analyst step (new, small) is added to the original flow; see FR-1
 - FR-6.4 On pass, the orchestrator MUST copy `report.md`, `images/`, `sources.json`, `evidence.json`, and `review.json` into `complete/<run_id>/`. On reject, MUST start the next round (FR-0.3).
 - FR-6.5 The Reviewer MUST be a separate context from the Writer and MUST NOT edit the report.
 
+### FR-7 Manager
+- FR-7.1 MUST maintain `docs/sequence-diagram.md`: a Mermaid sequence diagram of all agents, deterministic tools, artifacts, the researcher-librarian exchange, the round loop and pass/reject outcomes. It MUST list every agent in `.github/agents/` and be refreshed whenever an agent or handoff changes (`manager.py diagram-check`).
+- FR-7.2 MUST record each user complaint as a **general** task (capability/behavior for all future runs, not a specific thesis, run or source) in `docs/tasks.json`/`TASKS.md`, keeping the user's words as the complaint; near-duplicates merge. The tool rejects ids and thesis wording.
+- FR-7.3 MUST implement open tasks only between runs (no run `running`), oldest first, with tests/docs/diagram updated, and mark a task complete only with verification evidence.
+- FR-7.4 The orchestrator MUST invoke the manager after a run is filed; the user MAY invoke it at any time.
+
 ## 5. Non-Functional Requirements
 
 - NFR-1 Traceability: any sentence in the report can be traced to evidence_id -> source_id -> stored copy.
@@ -130,6 +136,7 @@ Note: a Thesis Analyst step (new, small) is added to the original flow; see FR-1
 | Orchestrator | Sequencing, validation, loops, filing | file read/write, agent invocation | `run-management` |
 | Thesis Analyst | FR-1 | file write | `thesis-analysis` |
 | Researcher | FR-2 | web search, file write, librarian agent, library read/search | `primary-source-search`, `library-search` |
+| Manager | FR-7 | file read/write, task-list CLI, test runner | `project-management` |
 | Librarian | FR-2L | web search/fetch, library CLI (search/fetch/add), file read | `library-search` |
 | Evidence Expert | FR-3 | file read, PDF/text extraction, OCR | `evidence-extraction` |
 | Image Cropper | FR-4 | file read, PDF/page renderer, image crop, OCR | `evidence-cropping` |

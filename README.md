@@ -28,6 +28,9 @@ Optionally say "max 2 rounds, 15 sources per round".
 |---|---|
 | `tools/wf.py` | deterministic CLI: init, validate, crop, check-report, finish |
 | `tools/library.py` | library CLI: search, fetch (with linked PDFs), add, text, list, reindex, classes |
+| `tools/manager.py` | manager CLI: general task list (`TASKS.md`), diagram freshness check |
+| `docs/sequence-diagram.md` | Mermaid sequence diagram of the agents (kept current by the manager) |
+| `TASKS.md` | improvement tasks from user complaints, with status and evidence |
 | `config/source_registry.json` | source classes and domains (FOIA rooms, agencies, White House, Congress, courts, news) + query hints |
 | `library/` | shared document store with SQLite FTS5 page index (git-ignored contents; rebuild with `reindex`) |
 | `schemas/` | JSON schema per artifact |

@@ -23,7 +23,8 @@ A thesis (free text) from the user. Optional: `max_rounds` (default 3), `max_sou
       - `next_round`: repeat the loop (the next round starts with the Researcher).
       - `incomplete`: tell the user the round limit was reached, show the outstanding gaps and the path in `incomplete/`. Done. Never present an incomplete report as complete.
 4. If a stage fails validation, re-invoke that same agent with the exact validator error, up to 2 times. After that stop and report the failure, the stage, and the run path.
-5. Log each stage: `wf.py log <run_id> <stage> <agent> <ok|failed> --note "..."`.
+5. **After the run is filed** (`complete` or `incomplete`, no run left in `running`), invoke the **Manager** (`manager`) with the `run_id` and any user complaints made during the run. It records complaints as general tasks, implements open tasks between runs, and refreshes `docs/sequence-diagram.md`. Never invoke it while a run is in progress.
+6. Log each stage: `wf.py log <run_id> <stage> <agent> <ok|failed> --note "..."`.
 
 ## Rules
 - Pass only file paths and `run_id`, not content, between agents.

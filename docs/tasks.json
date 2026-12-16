@@ -1,0 +1,52 @@
+{
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "Cover government, FOIA, congressional and court primary sources",
+      "goal": "The researcher mines the major official primary-source classes (FOIA reading rooms, agencies, White House, Congress incl. press releases that link to documents, applicable federal courts) on every run, not just generic web results.",
+      "complaints": [
+        {
+          "date": "2026-12-16",
+          "text": "make the researcher use all government foil sites cia nsa fbi and all house and senate Republican press releases that link to documents. Also include usaid and white house, congressional committees. Include federal court cases that apply."
+        }
+      ],
+      "status": "done",
+      "created": "2026-12-16",
+      "started": "2026-12-16",
+      "completed": "2026-12-16",
+      "evidence": "config/source_registry.json, researcher.agent.md, primary-source-search skill; commit 8addfa6; pytest passed"
+    },
+    {
+      "id": "T2",
+      "title": "Allow news only for attributed, on-the-record material",
+      "goal": "News is used only when it carries named on-the-record quotes or reproduced documents; anonymous or unsourced reporting never enters a report, enforced by validation rather than prose alone.",
+      "complaints": [
+        {
+          "date": "2026-12-16",
+          "text": "News sources can be used only if they have primary source information like quotes. Do not include unsourced or anonymous news sources."
+        }
+      ],
+      "status": "done",
+      "created": "2026-12-16",
+      "started": "2026-12-16",
+      "completed": "2026-12-16",
+      "evidence": "wf.py validate rejects anonymous wording / missing attributed_to; tests/test_library.py news tests; commit 8addfa6"
+    },
+    {
+      "id": "T3",
+      "title": "Provide a searchable local document library managed by a librarian",
+      "goal": "All source documents are saved once in a shared library with full-text page search, and a librarian agent serves the researcher and other agents so documents can be found locally before going online.",
+      "complaints": [
+        {
+          "date": "2026-12-16",
+          "text": "The researcher should save the source documents in a directory called the library. Create a new agent that is a librarian that works with the researcher to lookup and provide documents. local documents are searchable by the researcher."
+        }
+      ],
+      "status": "done",
+      "created": "2026-12-16",
+      "started": "2026-12-16",
+      "completed": "2026-12-16",
+      "evidence": "tools/library.py (FTS5, OCR, dedupe, linked PDFs), librarian.agent.md; tests/test_library.py; commit 8addfa6"
+    }
+  ]
+}
