@@ -5,7 +5,7 @@ description: Locate and record precise, verbatim evidence passages with page loc
 
 # Evidence extraction
 
-For each source, read all pages (long documents: use contents, search for key terms, and read every relevant section; note any skipped part in `limits`).
+For each source, read all pages (`python tools/library.py text <library_id>`; `search "<terms>" --doc <library_id>` to locate passages) (long documents: use contents, search for key terms, and read every relevant section; note any skipped part in `limits`).
 
 An evidence item is one self-contained passage, table row, or figure caption that bears directly on a research question.
 - `quote`: exact copy, single page, up to 400 chars. For tables or charts use the caption or row text that is extractable.

@@ -2,40 +2,111 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "evidence.json",
   "type": "object",
-  "required": ["items", "no_evidence_sources"],
+  "required": [
+    "items",
+    "no_evidence_sources"
+  ],
   "additionalProperties": false,
   "properties": {
     "items": {
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id", "source_id", "location", "quote", "stance", "research_question", "strength", "strength_reason", "locator", "limits"],
+        "required": [
+          "id",
+          "source_id",
+          "location",
+          "quote",
+          "stance",
+          "research_question",
+          "strength",
+          "strength_reason",
+          "locator",
+          "limits"
+        ],
         "additionalProperties": false,
         "properties": {
-          "id": {"type": "string", "pattern": "^E[0-9]+$"},
-          "source_id": {"type": "string", "pattern": "^S[0-9]+$"},
-          "location": {"type": "string", "minLength": 1},
-          "quote": {"type": "string", "minLength": 1},
-          "stance": {"type": "string", "enum": ["supports", "refutes", "qualifies"]},
-          "qualifies_side": {"type": "string", "enum": ["for", "against"]},
-          "research_question": {"type": "string", "pattern": "^RQ[0-9]+$"},
-          "strength": {"type": "string", "enum": ["strong", "moderate", "weak"]},
-          "strength_reason": {"type": "string", "minLength": 1},
+          "id": {
+            "type": "string",
+            "pattern": "^E[0-9]+$"
+          },
+          "source_id": {
+            "type": "string",
+            "pattern": "^S[0-9]+$"
+          },
+          "location": {
+            "type": "string",
+            "minLength": 1
+          },
+          "quote": {
+            "type": "string",
+            "minLength": 1
+          },
+          "stance": {
+            "type": "string",
+            "enum": [
+              "supports",
+              "refutes",
+              "qualifies"
+            ]
+          },
+          "qualifies_side": {
+            "type": "string",
+            "enum": [
+              "for",
+              "against"
+            ]
+          },
+          "research_question": {
+            "type": "string",
+            "pattern": "^RQ[0-9]+$"
+          },
+          "strength": {
+            "type": "string",
+            "enum": [
+              "strong",
+              "moderate",
+              "weak"
+            ]
+          },
+          "strength_reason": {
+            "type": "string",
+            "minLength": 1
+          },
           "locator": {
             "type": "object",
-            "required": ["page"],
+            "required": [
+              "page"
+            ],
             "additionalProperties": false,
             "properties": {
-              "page": {"type": "integer", "minimum": 1},
-              "text_anchor": {"type": "string"},
+              "page": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "text_anchor": {
+                "type": "string"
+              },
               "bbox": {
-                "type": "array", "minItems": 4, "maxItems": 4,
-                "items": {"type": "number", "minimum": 0, "maximum": 1},
+                "type": "array",
+                "minItems": 4,
+                "maxItems": 4,
+                "items": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
                 "description": "Fractions of page/image [x0,y0,x1,y1]; used when the source has no text layer."
               }
             }
           },
-          "limits": {"type": "string"}
+          "limits": {
+            "type": "string"
+          },
+          "attributed_to": {
+            "type": "string",
+            "description": "News evidence only: the named person/document being quoted."
+          }
         }
       }
     },
@@ -43,9 +114,20 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["source_id", "reason"],
+        "required": [
+          "source_id",
+          "reason"
+        ],
         "additionalProperties": false,
-        "properties": {"source_id": {"type": "string", "pattern": "^S[0-9]+$"}, "reason": {"type": "string"}}
+        "properties": {
+          "source_id": {
+            "type": "string",
+            "pattern": "^S[0-9]+$"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
       }
     }
   }

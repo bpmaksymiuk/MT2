@@ -1,0 +1,98 @@
+{
+  "version": 1,
+  "notes": "Domains the researcher/librarian should mine. Classes are stored on every source (source_class). Add rules freely; longest domain+path match wins. Party affiliation of a member/committee site is NOT inferred from the domain - confirm it from the page itself.",
+  "classes": {
+    "foia_reading_room": {
+      "label": "FOIA reading rooms and declassified releases (CIA, NSA, FBI, State, etc.)",
+      "hints": [
+        "site:cia.gov/readingroom <terms>   (CIA CREST / FOIA Reading Room)",
+        "site:vault.fbi.gov <terms>   (FBI Vault)",
+        "site:nsa.gov FOIA declassified <terms>",
+        "site:foia.state.gov <terms>",
+        "site:archives.gov declassified <terms>",
+        "site:dni.gov FOIA reading room <terms>"
+      ]
+    },
+    "executive_agency": {
+      "label": "Executive agency reports, data, statements (FBI, CIA, NSA, USAID, DOJ, State, DHS, GAO...)",
+      "hints": ["site:usaid.gov <terms> filetype:pdf", "site:justice.gov <terms>", "site:fbi.gov <terms>", "site:gao.gov <terms>", "inspector general report <terms> site:gov"]
+    },
+    "white_house": {
+      "label": "White House documents (current and archived administrations)",
+      "hints": ["site:whitehouse.gov <terms>", "site:trumpwhitehouse.archives.gov <terms>", "site:obamawhitehouse.archives.gov <terms>", "site:bidenwhitehouse.archives.gov <terms>"]
+    },
+    "congress_committee": {
+      "label": "Congressional committees: hearings, reports, letters, transcripts, subpoenas",
+      "hints": ["site:oversight.house.gov <terms>", "site:judiciary.house.gov <terms>", "site:intelligence.house.gov <terms>", "site:judiciary.senate.gov <terms>", "site:congress.gov committee report <terms>", "site:govinfo.gov CHRG OR CRPT <terms>"]
+    },
+    "congress_press_release": {
+      "label": "Member and Republican press releases that link to documents. The release is a primary source for what the member said; the linked documents are the evidence and must be stored separately.",
+      "hints": ["site:house.gov press release <terms> filetype:pdf", "site:senate.gov press release <terms>", "site:gop.gov <terms>", "site:republicans-<committee>.house.gov <terms>"]
+    },
+    "federal_court": {
+      "label": "Federal court opinions, dockets and filings that apply to the thesis",
+      "hints": ["site:courtlistener.com <party or issue>", "site:supremecourt.gov opinion <terms>", "site:govinfo.gov USCOURTS <terms>", "site:uscourts.gov <terms>"]
+    },
+    "news_attributed": {
+      "label": "News (Fox News, Just the News, and others) - ONLY for on-record, named, attributed quotes or links/excerpts of documents. Never anonymous or unsourced claims.",
+      "hints": ["site:foxnews.com <terms>", "site:justthenews.com <terms>", "<terms> \"said in a statement\"", "<terms> \"according to the document\""]
+    },
+    "other_primary": {"label": "Other primary sources (research papers, archives, datasets)", "hints": []}
+  },
+  "rules": [
+    {"domain": "cia.gov", "path": "/readingroom", "class": "foia_reading_room"},
+    {"domain": "vault.fbi.gov", "class": "foia_reading_room"},
+    {"domain": "fbi.gov", "path": "/foia", "class": "foia_reading_room"},
+    {"domain": "nsa.gov", "path": "/helpful-links/nsa-foia", "class": "foia_reading_room"},
+    {"domain": "foia.state.gov", "class": "foia_reading_room"},
+    {"domain": "foia.gov", "class": "foia_reading_room"},
+    {"domain": "archives.gov", "class": "foia_reading_room"},
+    {"domain": "dni.gov", "path": "/index.php/foia", "class": "foia_reading_room"},
+    {"domain": "cia.gov", "class": "executive_agency"},
+    {"domain": "nsa.gov", "class": "executive_agency"},
+    {"domain": "fbi.gov", "class": "executive_agency"},
+    {"domain": "usaid.gov", "class": "executive_agency"},
+    {"domain": "justice.gov", "class": "executive_agency"},
+    {"domain": "state.gov", "class": "executive_agency"},
+    {"domain": "dhs.gov", "class": "executive_agency"},
+    {"domain": "dni.gov", "class": "executive_agency"},
+    {"domain": "gao.gov", "class": "executive_agency"},
+    {"domain": "whitehouse.gov", "class": "white_house"},
+    {"domain": "trumpwhitehouse.archives.gov", "class": "white_house"},
+    {"domain": "obamawhitehouse.archives.gov", "class": "white_house"},
+    {"domain": "bidenwhitehouse.archives.gov", "class": "white_house"},
+    {"domain": "congress.gov", "class": "congress_committee"},
+    {"domain": "govinfo.gov", "path": "/app/collection/uscourts", "class": "federal_court"},
+    {"domain": "govinfo.gov", "class": "congress_committee"},
+    {"domain": "oversight.house.gov", "class": "congress_committee"},
+    {"domain": "judiciary.house.gov", "class": "congress_committee"},
+    {"domain": "intelligence.house.gov", "class": "congress_committee"},
+    {"domain": "judiciary.senate.gov", "class": "congress_committee"},
+    {"domain": "intelligence.senate.gov", "class": "congress_committee"},
+    {"domain": "hsgac.senate.gov", "class": "congress_committee"},
+    {"domain": "house.gov", "class": "congress_press_release"},
+    {"domain": "senate.gov", "class": "congress_press_release"},
+    {"domain": "gop.gov", "class": "congress_press_release"},
+    {"domain": "courtlistener.com", "class": "federal_court"},
+    {"domain": "supremecourt.gov", "class": "federal_court"},
+    {"domain": "uscourts.gov", "class": "federal_court"},
+    {"domain": "foxnews.com", "class": "news_attributed"},
+    {"domain": "justthenews.com", "class": "news_attributed"},
+    {"domain": "apnews.com", "class": "news_attributed"},
+    {"domain": "reuters.com", "class": "news_attributed"},
+    {"domain": "nytimes.com", "class": "news_attributed"},
+    {"domain": "washingtonpost.com", "class": "news_attributed"},
+    {"domain": "wsj.com", "class": "news_attributed"},
+    {"domain": "politico.com", "class": "news_attributed"},
+    {"domain": "thehill.com", "class": "news_attributed"},
+    {"domain": "nbcnews.com", "class": "news_attributed"},
+    {"domain": "cbsnews.com", "class": "news_attributed"},
+    {"domain": "abcnews.go.com", "class": "news_attributed"},
+    {"domain": "cnn.com", "class": "news_attributed"}
+  ],
+  "news_rejected_phrases": [
+    "anonymous", "unnamed", "sources familiar", "people familiar", "person familiar",
+    "according to sources", "sources say", "sources said", "speaking on condition of anonymity",
+    "spoke on the condition", "who asked not to be named", "official who was not authorized"
+  ]
+}

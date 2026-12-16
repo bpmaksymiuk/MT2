@@ -21,7 +21,7 @@ Given a user-supplied thesis, a multi-agent pipeline finds primary-source docume
 | Term | Meaning |
 |---|---|
 | Thesis | A single falsifiable claim supplied by the user. |
-| Primary source | An original document: legislation, court filings, government/agency data, original datasets, official statements, contemporaneous records, original research papers, archival material. Not news summaries, encyclopedias, or blogs (those MAY be listed only as "secondary leads" to find primary sources). |
+| Primary source | An original document: legislation, court filings, government/agency data, original datasets, official statements, contemporaneous records, original research papers, archival material. Encyclopedias and blogs are leads only. News counts only for on-the-record, named quotes or reproduced/linked documents (FR-2.4). |
 | Evidence item | A specific passage, figure, table, or region in a source that supports, refutes, or qualifies the thesis. |
 | Run | One execution of the pipeline for one thesis, identified by `run_id`. |
 | Round | One pass through steps 2-6 within a run. |
@@ -54,12 +54,24 @@ Note: a Thesis Analyst step (new, small) is added to the original flow; see FR-1
 - Output: `thesis.json` (original, restated, research_questions[], acceptance_criteria[], assumptions[]).
 
 ### FR-2 Researcher
-- FR-2.1 MUST search the web for primary sources and deliberately run queries aimed at **disconfirming** evidence as well as confirming evidence.
-- FR-2.2 For each source MUST record: id, title, author/issuer, publication date, URL, access date, source type, why relevant, which research question it addresses, stance guess (supports/refutes/mixed/unknown), and a stored local copy (PDF/HTML snapshot/screenshot) with SHA-256 hash.
-- FR-2.3 MUST NOT include a source it could not actually retrieve. MUST NOT invent URLs or citations.
-- FR-2.4 MUST prefer original publishers; prefer stable identifiers (DOI, archive.org snapshot) when available.
-- FR-2.5 On rounds >= 2, MUST read the reviewer's `gaps` and target them, and MUST NOT re-add already collected sources (dedupe by URL/hash).
-- Output: `sources.json` + `sources/<source_id>.<ext>`.
+- FR-2.1 MUST search for primary sources and deliberately run queries aimed at **disconfirming** evidence as well as confirming evidence, per research question.
+- FR-2.2 MUST cover these source classes (registry: `config/source_registry.json`): FOIA reading rooms (CIA, NSA, FBI Vault, State, etc.); executive agencies (FBI, CIA, NSA, USAID, ...); the White House; congressional committees; House and Senate Republican press releases that link to documents; federal court cases that apply to the thesis.
+- FR-2.3 A press release is a source for what was said. The documents it links to MUST be acquired and listed as separate sources; facts MUST be evidenced by those documents.
+- FR-2.4 News (Fox News, Just the News, other outlets) MAY be used only when the article contains named, on-the-record quotes or reproduces/links a document. Anonymous, unnamed, or unsourced reporting MUST NOT be used (enforced by `validate`: wording checks, required `attributed_to`).
+- FR-2.5 For each source MUST record: id, title, issuer, date, URL, access date, type, source_class, why relevant, research question, stance guess, `library_id`, library path, SHA-256.
+- FR-2.6 MUST NOT list a source that is not in the library, or invent URLs/citations. Unretrievable URLs go in `unretrieved` with the reason.
+- FR-2.7 On rounds >= 2, MUST read the reviewer's `gaps`, search the library first, then the web, and MUST NOT re-add collected sources.
+- FR-2.8 The researcher MUST work through the Librarian (FR-2L) for all library search and retrieval.
+- Output: `sources.json`.
+
+### FR-2L Librarian
+- FR-2L.1 MUST be the only writer of the **library** (`library/`): a persistent store shared by all runs, with each document kept as received plus a searchable PDF, a catalog record, and a page-level full-text index.
+- FR-2L.2 Identical content MUST be stored once (content-hash id `L<hash>`); re-adding is a no-op that reports `duplicate`.
+- FR-2L.3 Search MUST be full-text over every page, ranked, with page numbers and snippets, filterable by source class, issuer, date range, and document; scanned pages MUST be OCR'd so they are searchable.
+- FR-2L.4 MUST support requests FIND (library only), ACQUIRE (url), ACQUIRE-LINKED (press release plus linked PDFs), and LOCATE (find a described document); MUST reply with found/acquired/failed/not_in_library and log every call to the run (`librarian_log.jsonl`).
+- FR-2L.5 MUST respect robots.txt, never bypass paywalls/logins, store only HTTP(S) content up to 50 MB, and never invent metadata.
+- FR-2L.6 The index MUST be rebuildable from the stored files (`reindex`).
+- FR-2L.7 Other agents (evidence expert, cropper) read documents from the library.
 
 ### FR-3 Evidence Expert
 - FR-3.1 MUST review every collected source in full (or documented relevant sections for very large docs) and list evidence items.
@@ -117,7 +129,8 @@ Note: a Thesis Analyst step (new, small) is added to the original flow; see FR-1
 |---|---|---|---|
 | Orchestrator | Sequencing, validation, loops, filing | file read/write, agent invocation | `run-management` |
 | Thesis Analyst | FR-1 | file write | `thesis-analysis` |
-| Researcher | FR-2 | web search, web fetch/download, file write | `primary-source-search` |
+| Researcher | FR-2 | web search, file write, librarian agent, library read/search | `primary-source-search`, `library-search` |
+| Librarian | FR-2L | web search/fetch, library CLI (search/fetch/add), file read | `library-search` |
 | Evidence Expert | FR-3 | file read, PDF/text extraction, OCR | `evidence-extraction` |
 | Image Cropper | FR-4 | file read, PDF/page renderer, image crop, OCR | `evidence-cropping` |
 | Writer | FR-5 | file read/write, readability checker | `plain-language-writing` |
@@ -128,9 +141,10 @@ Each agent has an instruction file in `.github/agents/<name>.agent.md` (role, in
 ## 7. Data Contracts and Workspace Layout
 
 ```
+library/               # shared, persistent: docs/<doc_id>/{original.*,document.pdf,meta.json}, index.sqlite (FTS5)
 runs/<run_id>/
   thesis.json  sources.json  evidence.json  images.json  review.json  run_log.jsonl
-  sources/  images/  report.md
+  images/  report.md  librarian_log.jsonl
 complete/<run_id>/     # only on reviewer pass
 incomplete/<run_id>/   # round/limit exhausted
 schemas/*.schema.json  # one per JSON artifact; every artifact MUST validate

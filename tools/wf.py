@@ -16,14 +16,13 @@ import re
 import shutil
 import subprocess
 import sys
-import urllib.parse
-import urllib.robotparser
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from tools import library as lib  # noqa: E402
 
 ROOT = Path(os.environ.get("WF_HOME", Path(__file__).resolve().parent.parent))
 SCHEMAS = Path(__file__).resolve().parent.parent / "schemas"
-MAX_BYTES = 50 * 1024 * 1024
-USER_AGENT = "thesis-evidence-agents/1.0 (research; respects robots.txt)"
 SECTIONS = ["Thesis", "Evidence For", "Evidence Against", "Reference List"]
 MAX_FK_GRADE = 5.9
 KINDS = {"thesis": "thesis.json", "sources": "sources.json", "evidence": "evidence.json",
@@ -75,7 +74,7 @@ def cmd_init(a) -> dict:
     run = runs_dir() / run_id
     if run.exists():
         raise WfError(f"run already exists: {run_id}")
-    for d in ("sources", "images", "rounds"):
+    for d in ("images", "rounds"):
         (run / d).mkdir(parents=True)
     write_json(run / "state.json", {"run_id": run_id, "round": 1, "max_rounds": a.max_rounds,
                                     "max_sources_per_round": a.max_sources, "status": "running", "created": now()})
@@ -111,20 +110,36 @@ def cross_checks(kind: str, data, run: Path) -> list[str]:
         errs += [f"duplicate source id {i}" for i in _dupes(s["id"] for s in data["sources"])]
         errs += [f"duplicate url {i}" for i in _dupes(s["url"] for s in data["sources"])]
         for s in data["sources"]:
-            p = run / s["local_path"]
+            p = ROOT / s["local_path"]
             if not p.is_file():
-                errs.append(f"{s['id']}: stored copy missing at {s['local_path']}")
-            elif sha256(p) != s["sha256"]:
+                errs.append(f"{s['id']}: stored copy missing at {s['local_path']} (add it with tools/library.py)")
+            elif sha256(ROOT / s["local_path"]) != s["sha256"]:
                 errs.append(f"{s['id']}: sha256 does not match stored copy")
+            try:
+                lib.get_meta(ROOT, s["library_id"])
+            except lib.LibraryError:
+                errs.append(f"{s['id']}: library_id {s['library_id']} is not in the library")
+            if lib.classify(s["url"]) == "news_attributed" and s["source_class"] != "news_attributed":
+                errs.append(f"{s['id']}: news domain must have source_class news_attributed")
+            if s["source_class"] == "news_attributed":
+                errs += [f"{s['id']}: news source mentions '{ph}' - anonymous/unsourced reporting is not allowed"
+                         for ph in lib.news_problems(lib.page_text(ROOT, s["library_id"]))[:3]]
         if (run / "thesis.json").exists():
             rqs = {q["id"] for q in read_json(run / "thesis.json")["research_questions"]}
             errs += [f"{s['id']}: unknown research_question {s['research_question']}" for s in data["sources"] if s["research_question"] not in rqs]
     elif kind == "evidence":
         errs += [f"duplicate evidence id {i}" for i in _dupes(i["id"] for i in data["items"])]
-        sids = {s["id"] for s in read_json(run / "sources.json")["sources"]}
+        srcs = {s["id"]: s for s in read_json(run / "sources.json")["sources"]}
+        sids = set(srcs)
         for it in data["items"]:
             if it["source_id"] not in sids:
                 errs.append(f"{it['id']}: unknown source_id {it['source_id']}")
+            elif srcs[it["source_id"]]["source_class"] == "news_attributed":
+                bad = lib.news_problems(it["quote"])
+                if bad:
+                    errs.append(f"{it['id']}: quote from news contains anonymous-source wording {bad}")
+                if not it.get("attributed_to"):
+                    errs.append(f"{it['id']}: news evidence requires attributed_to (the named person/document quoted)")
             if it["stance"] == "qualifies" and "qualifies_side" not in it:
                 errs.append(f"{it['id']}: stance 'qualifies' requires qualifies_side")
         errs += [f"no_evidence_sources: unknown source {n['source_id']}" for n in data["no_evidence_sources"] if n["source_id"] not in sids]
@@ -174,72 +189,19 @@ def sha256(p: Path) -> str:
     return h.hexdigest()
 
 
-def html_to_pdf(html: str, out: Path) -> None:
-    """Text-only snapshot so evidence can be located and cropped like any PDF."""
-    import pymupdf as fitz
-    text = re.sub(r"(?is)<(script|style|noscript)[^>]*>.*?</\1>", "", html)
-    story = fitz.Story(html=text)
-    w = fitz.DocumentWriter(str(out))
-    mediabox = fitz.paper_rect("a4")
-    where = mediabox + (36, 36, -36, -36)
-    more = 1
-    while more:
-        dev = w.begin_page(mediabox)
-        more, _ = story.place(where)
-        story.draw(dev)
-        w.end_page()
-    w.close()
-
-
 def cmd_fetch(a) -> dict:
-    import requests
+    """Fetch into the library (librarian's job) and print the fields a sources.json entry needs."""
     run = run_path(a.run_id)
     if not re.fullmatch(r"S[0-9]+", a.source_id):
         raise WfError("source_id must look like S1")
-    u = urllib.parse.urlparse(a.url)
-    if u.scheme not in ("http", "https") or not u.netloc:
-        raise WfError("only http(s) URLs are allowed")
-    if not a.ignore_robots:
-        rp = urllib.robotparser.RobotFileParser(f"{u.scheme}://{u.netloc}/robots.txt")
-        try:
-            rp.read()
-            if not rp.can_fetch(USER_AGENT, a.url):
-                raise WfError(f"robots.txt disallows fetching {a.url}")
-        except WfError:
-            raise
-        except Exception:
-            pass  # robots.txt unreachable: proceed
     try:
-        r = requests.get(a.url, headers={"User-Agent": USER_AGENT}, timeout=45, stream=True)
-        if r.status_code != 200:
-            raise WfError(f"HTTP {r.status_code} for {a.url}")
-        ctype = r.headers.get("content-type", "").split(";")[0].strip().lower()
-        body = b""
-        for chunk in r.iter_content(1 << 16):
-            body += chunk
-            if len(body) > MAX_BYTES:
-                raise WfError("file larger than 50 MB limit")
-    except requests.RequestException as e:
-        raise WfError(f"could not fetch {a.url}: {type(e).__name__}")
-    if not body:
-        raise WfError("empty response")
-    sdir = run / "sources"
-    if ctype == "application/pdf" or body[:5] == b"%PDF-":
-        out = sdir / f"{a.source_id}.pdf"
-        out.write_bytes(body)
-    elif ctype.startswith("image/"):
-        out = sdir / f"{a.source_id}.{ctype.split('/')[1].replace('jpeg', 'jpg')}"
-        out.write_bytes(body)
-    elif ctype in ("text/html", "application/xhtml+xml", "text/plain"):
-        text = body.decode(r.encoding or "utf-8", errors="replace")
-        (sdir / f"{a.source_id}.html").write_text(text, encoding="utf-8")
-        out = sdir / f"{a.source_id}.pdf"
-        html_to_pdf(text if ctype != "text/plain" else f"<pre>{text}</pre>", out)
-    else:
-        raise WfError(f"unsupported content type: {ctype}")
-    rel = out.relative_to(run).as_posix()
-    log_event(run, stage="fetch", agent="researcher", status="ok", url=a.url, source_id=a.source_id)
-    return {"source_id": a.source_id, "local_path": rel, "sha256": sha256(out), "content_type": ctype,
+        m = lib.fetch_url(ROOT, a.url, ignore_robots=a.ignore_robots)
+    except lib.LibraryError as e:
+        raise WfError(str(e))
+    lib.log_to_run(ROOT, a.run_id, {"op": "fetch", "url": a.url, "doc_id": m["id"]})
+    log_event(run, stage="fetch", agent="librarian", status="ok", url=a.url, source_id=a.source_id, library_id=m["id"])
+    return {"source_id": a.source_id, "library_id": m["id"], "local_path": m["path"], "sha256": sha256(ROOT / m["path"]),
+            "source_class": m["source_class"], "title": m["title"], "pages": m["pages"],
             "accessed": dt.date.today().isoformat()}
 
 
@@ -274,7 +236,7 @@ def _find_rects(page, quote: str, anchor: str | None):
 
 def crop_one(run: Path, src: dict, item: dict, attempt: int) -> tuple[Path, float]:
     import pymupdf as fitz
-    src_path = run / src["local_path"]
+    src_path = ROOT / src["local_path"]
     out = run / "images" / f"{item['id']}.png"
     loc = item["locator"]
     ctx = 1 + attempt  # attempt 1 widens the context once
@@ -471,14 +433,16 @@ def cmd_finish(a) -> dict:
         shutil.rmtree(dest)
     dest.mkdir(parents=True)
     keep = ["report.md", "images", "sources.json", "evidence.json", "images.json", "review.json", "thesis.json", "run_log.jsonl", "rounds"]
-    if a.include_sources:
-        keep.append("sources")
     for k in keep:
         s = run / k
         if s.is_dir():
             shutil.copytree(s, dest / k)
         elif s.exists():
             shutil.copy2(s, dest / k)
+    if a.include_sources:
+        (dest / "sources").mkdir()
+        for s_ in read_json(run / "sources.json")["sources"]:
+            shutil.copy2(ROOT / s_["local_path"], dest / "sources" / f"{s_['id']}.pdf")
     state["status"] = outcome
     write_json(run / "state.json", state)
     log_event(run, stage="finish", agent="orchestrator", status=outcome, round=rnd)
@@ -503,7 +467,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("status"); s.add_argument("--note"); s.set_defaults(fn=cmd_log)
     s = sub.add_parser("validate", help="schema + cross-reference validation")
     s.add_argument("run_id"); s.add_argument("kind", choices=sorted(KINDS)); s.set_defaults(fn=cmd_validate)
-    s = sub.add_parser("fetch", help="download a source into the run (robots.txt aware)")
+    s = sub.add_parser("fetch", help="fetch a URL into the library (librarian) and print sources.json fields")
     s.add_argument("run_id"); s.add_argument("source_id"); s.add_argument("url")
     s.add_argument("--ignore-robots", action="store_true", help=argparse.SUPPRESS); s.set_defaults(fn=cmd_fetch)
     s = sub.add_parser("crop", help="crop + OCR-verify an image per evidence item")

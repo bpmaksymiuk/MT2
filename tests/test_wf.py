@@ -6,6 +6,7 @@ from pathlib import Path
 import pymupdf as fitz
 import pytest
 
+import tools.library as lib
 import tools.wf as wf
 
 QUOTE = "The committee found that the bridge was closed on March 3 for repairs."
@@ -21,13 +22,17 @@ def env(tmp_path, monkeypatch):
     page.insert_text((72, 100), "Official Report", fontsize=20)
     page.insert_text((72, 160), QUOTE, fontsize=14)
     page.insert_text((72, 200), "Other unrelated text sits down here.", fontsize=14)
-    doc.save(run / "sources" / "S1.pdf")
+    pdf = tmp_path / "report.pdf"
+    doc.save(pdf)
+    meta = lib.add_file(tmp_path, pdf, url="https://example.gov/r.pdf", title="Official Report", issuer="City", date="2020-01-01",
+                        source_class="executive_agency")
     wf.write_json(run / "thesis.json", {"original": "o", "restated": "r", "research_questions": [
         {"id": "RQ1", "text": "a"}, {"id": "RQ2", "text": "b"}], "acceptance_criteria": ["x"], "assumptions": []})
     wf.write_json(run / "sources.json", {"sources": [{
         "id": "S1", "title": "Official Report", "issuer": "City", "date": "2020-01-01", "url": "https://example.gov/r.pdf",
         "accessed": "2026-01-01", "type": "government-data", "relevance": "r", "research_question": "RQ1",
-        "stance_guess": "supports", "local_path": "sources/S1.pdf", "sha256": wf.sha256(run / "sources" / "S1.pdf")}], "unretrieved": []})
+        "stance_guess": "supports", "local_path": meta["path"], "sha256": wf.sha256(tmp_path / meta["path"]),
+        "library_id": meta["id"], "source_class": "executive_agency"}], "unretrieved": []})
     wf.write_json(run / "evidence.json", {"items": [{
         "id": "E1", "source_id": "S1", "location": "page 1", "quote": QUOTE, "stance": "supports", "research_question": "RQ1",
         "strength": "strong", "strength_reason": "official", "locator": {"page": 1, "text_anchor": "bridge was closed on March 3"},
@@ -152,8 +157,8 @@ def test_fetch_html_and_failure(env, tmp_path):
     base = f"http://127.0.0.1:{srv.server_port}"
     try:
         out = wf.cmd_fetch(ns(run_id="t1", source_id="S2", url=f"{base}/p.html", ignore_robots=False))
-        assert out["local_path"] == "sources/S2.pdf"
-        assert "reopened" in fitz.open(env / out["local_path"])[0].get_text()
+        assert out["local_path"].startswith("library/docs/L") and out["library_id"].startswith("L")
+        assert "reopened" in fitz.open(tmp_path / out["local_path"])[0].get_text()
         with pytest.raises(wf.WfError, match="404"):
             wf.cmd_fetch(ns(run_id="t1", source_id="S3", url=f"{base}/nope.pdf", ignore_robots=False))
     finally:

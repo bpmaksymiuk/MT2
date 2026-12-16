@@ -4,3 +4,5 @@ __pycache__/
 runs/
 complete/
 incomplete/
+library/docs/
+library/index.sqlite

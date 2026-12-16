@@ -13,7 +13,7 @@ A thesis (free text) from the user. Optional: `max_rounds` (default 3), `max_sou
 1. `python tools/wf.py init "<thesis>" [--max-rounds N --max-sources N]` -> note `run_id`.
 2. **Thesis Analyst** (`thesis-analyst`): give it the `run_id`. Then `wf.py validate <run_id> thesis`. If the thesis is too vague to restate, ask the user one clarifying question; in non-interactive mode proceed with recorded assumptions.
 3. Loop (round = value in `runs/<run_id>/state.json`):
-   a. **Researcher** (`researcher`): give `run_id` and round. In round >= 2 tell it to read `review.json` gaps. Validate `sources`.
+   a. **Researcher** (`researcher`): give `run_id` and round. In round >= 2 tell it to read `review.json` gaps. The researcher works with the **Librarian** (`librarian`) for all library search and document retrieval; make sure both agents are available to it. Validate `sources`.
    b. **Evidence Expert** (`evidence-expert`): give `run_id`. Validate `evidence`.
    c. **Image Cropper** (`image-cropper`): give `run_id`. Validate `images`. If any `crop_failed`, send those evidence ids back to the Evidence Expert once for better locators, then re-run the cropper; remaining failures stay flagged.
    d. **Writer** (`writer`): give `run_id`. Then `wf.py check-report <run_id>`; if problems, send them back to the Writer (max 2 retries).
