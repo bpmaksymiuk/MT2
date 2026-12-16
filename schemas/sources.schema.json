@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "sources.json",
+  "type": "object",
+  "required": ["sources", "unretrieved"],
+  "additionalProperties": false,
+  "properties": {
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "issuer", "date", "url", "accessed", "type", "relevance", "research_question", "stance_guess", "local_path", "sha256"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string", "pattern": "^S[0-9]+$"},
+          "title": {"type": "string", "minLength": 1},
+          "issuer": {"type": "string", "minLength": 1},
+          "date": {"type": "string"},
+          "url": {"type": "string", "pattern": "^https?://"},
+          "accessed": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}"},
+          "type": {"type": "string", "enum": ["legislation", "court", "government-data", "dataset", "official-statement", "contemporaneous-record", "research-paper", "archival", "other-primary"]},
+          "relevance": {"type": "string", "minLength": 1},
+          "research_question": {"type": "string", "pattern": "^RQ[0-9]+$"},
+          "stance_guess": {"type": "string", "enum": ["supports", "refutes", "mixed", "unknown"]},
+          "local_path": {"type": "string", "minLength": 1},
+          "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+          "archive_url": {"type": "string"},
+          "round_added": {"type": "integer", "minimum": 1}
+        }
+      }
+    },
+    "unretrieved": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["url", "reason"],
+        "additionalProperties": false,
+        "properties": {"url": {"type": "string"}, "reason": {"type": "string"}}
+      }
+    }
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "review.json",
+  "type": "object",
+  "required": ["round", "decision", "rubric", "spot_checks", "gaps"],
+  "additionalProperties": false,
+  "properties": {
+    "round": {"type": "integer", "minimum": 1},
+    "decision": {"type": "string", "enum": ["pass", "reject"]},
+    "rubric": {
+      "type": "object",
+      "required": ["thesis_fair", "questions_answered", "both_sides", "claims_have_images", "sources_primary_and_listed", "structure", "reading_level", "no_unsupported_claims"],
+      "additionalProperties": false,
+      "patternProperties": {
+        "^.+$": {
+          "type": "object",
+          "required": ["pass", "reason"],
+          "additionalProperties": false,
+          "properties": {"pass": {"type": "boolean"}, "reason": {"type": "string", "minLength": 1}}
+        }
+      }
+    },
+    "spot_checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["evidence_id", "match"],
+        "additionalProperties": false,
+        "properties": {"evidence_id": {"type": "string"}, "match": {"type": "boolean"}, "note": {"type": "string"}}
+      }
+    },
+    "gaps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["rubric_item", "missing", "search_directions"],
+        "additionalProperties": false,
+        "properties": {
+          "rubric_item": {"type": "string"},
+          "missing": {"type": "string", "minLength": 1},
+          "search_directions": {"type": "array", "items": {"type": "string"}}
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "images.json",
+  "type": "object",
+  "required": ["images"],
+  "additionalProperties": false,
+  "properties": {
+    "images": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["evidence_id", "path", "alt_text", "status"],
+        "additionalProperties": false,
+        "properties": {
+          "evidence_id": {"type": "string", "pattern": "^E[0-9]+$"},
+          "path": {"type": "string"},
+          "alt_text": {"type": "string"},
+          "status": {"type": "string", "enum": ["verified", "crop_failed"]},
+          "match_score": {"type": "number"},
+          "error": {"type": "string"}
+        }
+      }
+    }
+  }
+}
